@@ -39,19 +39,34 @@ export interface AuthExchangeResponse {
   access_token?: string;
 }
 
-type ExchangeCodePayload = {
+// src/lib/api.ts
+
+export interface ExchangeCodePayload {
   code: string;
   waba_id?: string | null;
   phone_number_id?: string | null;
   business_id?: string | null;
-};
-export function exchangeCode(
-  payload: ExchangeCodePayload,
-): Promise<AuthExchangeResponse> {
-  return request<AuthExchangeResponse>("/auth/exchange-code", {
+}
+
+export async function exchangeCode(payload: ExchangeCodePayload) {
+  const res = await fetch("/auth/exchange-code", {
     method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify(payload),
   });
+
+  if (res.status === 401) {
+    throw new Error("Sessão expirada. Faça login novamente.");
+  }
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Erro ao conectar WhatsApp");
+  }
+
+  return res.json();
 }
 
 export interface SendMessagePayload {

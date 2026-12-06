@@ -89,7 +89,7 @@ export function loginWithWhatsApp(
     if (typeof window === "undefined" || typeof window.FB === "undefined") {
       reject(
         new Error(
-          "【entity-Facebook¦canonical_name=Facebook】 SDK is not loaded",
+          " 【entity-Facebook¦canonical_name=Facebook】 SDK is not loaded",
         ),
       );
       return;
@@ -103,14 +103,18 @@ export function loginWithWhatsApp(
 
     const cleanup = () => {
       window.removeEventListener("message", onMessage);
-      if (timeoutId) clearTimeout(timeoutId);
     };
 
-    const tryFinish = () => {
-      // Só resolve quando tem os 2: code + waba_id
-      if (settled || !loginResponse || !capturedWabaId) return;
+    const finish = () => {
+      if (settled) return;
       settled = true;
       cleanup();
+      console.log("[FB] Finalizando com:", {
+        temCode: !!(loginResponse as any)?.authResponse?.code,
+        waba_id: capturedWabaId,
+        phone_number_id: capturedPhoneId,
+        business_id: capturedBusinessId,
+      });
       resolve({
         ...loginResponse,
         waba_id: capturedWabaId,
@@ -118,26 +122,6 @@ export function loginWithWhatsApp(
         business_id: capturedBusinessId,
       } as any);
     };
-
-    // Se o evento demorar, não trava a tela pra sempre:
-    // resolve com o que tem depois de 10s, mas loga o problema
-    const timeoutId = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      console.warn("[FB] Timeout esperando WA_EMBEDDED_SIGNUP", {
-        capturedWabaId,
-        capturedPhoneId,
-      });
-      // Aqui você vai ver que o problema é o evento, não o code
-      if (loginResponse)
-        resolve({
-          ...loginResponse,
-          waba_id: capturedWabaId,
-          phone_number_id: capturedPhoneId,
-        } as any);
-      else reject(new Error("Timeout no Embedded Signup"));
-    }, 10000);
 
     const onMessage = (event: MessageEvent) => {
       if (!event.origin.includes("facebook.com")) return;
@@ -150,27 +134,52 @@ export function loginWithWhatsApp(
           return;
         }
       }
-      if (!data || data.type !== "WA_EMBEDDED_SIGNUP") return;
+      if (!data) return;
 
-      console.log("[FB] Embedded Signup event:", data);
-      const payload = data.data || data;
+      // Log pra debug - pode manter até gravar os vídeos
+      console.log("[FB] message recebida:", event.origin, data);
+
+      // Aceita os 3 formatos que a 【entity-Meta¦canonical_name=Meta】 usa hoje
+      if (
+        data.type !== "WA_EMBEDDED_SIGNUP" &&
+        data.type !== "WA_EMBEDDED_SIGNUP_EVENT" &&
+        data.event !== "WA_EMBEDDED_SIGNUP"
+      )
+        return;
+
+      // Normaliza: payload pode estar em data.data, data.event_data, ou na raiz
+      const payload = data.data || data.event_data || data;
+
+      // session_info pode vir snake_case OU camelCase
+      const session = payload.session_info || payload.sessionInfo || {};
 
       capturedWabaId =
-        payload.waba_id || payload.wabaId || payload.asset_id || capturedWabaId;
+        payload.waba_id ||
+        payload.wabaId ||
+        payload.asset_id ||
+        session.waba_id ||
+        session.wabaId ||
+        capturedWabaId;
+
       capturedPhoneId =
-        payload.phone_number_id || payload.phoneNumberId || capturedPhoneId;
+        payload.phone_number_id ||
+        payload.phoneNumberId ||
+        session.phone_number_id ||
+        session.phoneNumberId ||
+        capturedPhoneId;
+
       capturedBusinessId =
-        payload.business_id || payload.businessId || capturedBusinessId;
+        payload.business_id ||
+        payload.businessId ||
+        session.business_id ||
+        session.businessId ||
+        capturedBusinessId;
 
-      if (payload.sessionInfo) {
-        capturedWabaId = payload.sessionInfo.waba_id || capturedWabaId;
-        capturedPhoneId =
-          payload.sessionInfo.phone_number_id || capturedPhoneId;
-        capturedBusinessId =
-          payload.sessionInfo.business_id || capturedBusinessId;
-      }
-
-      tryFinish();
+      console.log("[FB] Capturado:", {
+        waba_id: capturedWabaId,
+        phone_number_id: capturedPhoneId,
+        business_id: capturedBusinessId,
+      });
     };
 
     window.addEventListener("message", onMessage);
@@ -194,9 +203,9 @@ export function loginWithWhatsApp(
           }
           return;
         }
-        // NÃO resolve aqui. Guarda e espera o evento.
         loginResponse = response;
-        tryFinish();
+        // Dá 1.5s de chance pro evento chegar, mas NÃO trava se não chegar
+        setTimeout(finish, 1500);
       },
       {
         config_id: configId,

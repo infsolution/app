@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { exchangeCode } from "@/lib/api";
 import { loadFacebookSDK, loginWithWhatsApp } from "@/lib/facebook";
+import { useAuth } from "@/components/AuthProvider";
 
 const FB_APP_ID = process.env.NEXT_PUBLIC_FB_APP_ID ?? "";
 const FB_CONFIG_ID = process.env.NEXT_PUBLIC_FB_CONFIG_ID ?? "";
@@ -15,11 +17,19 @@ interface ConnectResult {
 }
 
 export default function ConnectPage() {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ConnectResult | null>(null);
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+
     if (!FB_APP_ID || !FB_CONFIG_ID) {
       setError(
         "Configuração incompleta: defina NEXT_PUBLIC_FB_APP_ID e NEXT_PUBLIC_FB_CONFIG_ID no .env.local",
@@ -48,7 +58,7 @@ export default function ConnectPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user, authLoading, router, FB_APP_ID, FB_CONFIG_ID]);
 
   async function handleConnect() {
     setError(null);
@@ -58,7 +68,6 @@ export default function ConnectPage() {
       const code = response.authResponse?.code;
       if (!code) throw new Error("Código não recebido");
 
-      // NÃO descarta o que o login capturou
       console.log("[Connect] login retornou:", {
         code: code.substring(0, 8),
         waba_id: (response as any).waba_id,
