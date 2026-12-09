@@ -1,3 +1,5 @@
+// src/lib/api.ts
+
 const BACKEND_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:3000/v1";
 
@@ -7,15 +9,25 @@ interface ApiError {
   [key: string]: unknown;
 }
 
+function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  // Se o JWT está em httpOnly cookie, ele vai via credentials: "include".
+  // Se você ainda está com ele em localStorage durante a migração, ele vai via header.
+  return localStorage.getItem("access_token");
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${BACKEND_URL}${path.startsWith("/") ? path : `/${path}`}`;
-  console.log("URL: " + BACKEND_URL);
+  const token = getToken();
+
   const response = await fetch(url, {
+    ...init,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers as Record<string, string>),
     },
-    ...init,
   });
 
   const text = await response.text();
@@ -39,8 +51,6 @@ export interface AuthExchangeResponse {
   access_token?: string;
 }
 
-// src/lib/api.ts
-
 export interface ExchangeCodePayload {
   code: string;
   waba_id?: string | null;
@@ -48,25 +58,21 @@ export interface ExchangeCodePayload {
   business_id?: string | null;
 }
 
-export async function exchangeCode(payload: ExchangeCodePayload) {
-  const res = await fetch("/auth/exchange-code", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (res.status === 401) {
-    throw new Error("Sessão expirada. Faça login novamente.");
+export async function exchangeCode(
+  payload: ExchangeCodePayload,
+): Promise<AuthExchangeResponse> {
+  // Agora usa o mesmo helper: BACKEND_URL + /v1 + JWT + cookie
+  try {
+    return await request<AuthExchangeResponse>("/auth/exchange-code", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (err instanceof Error && err.message.includes("401")) {
+      throw new Error("Sessão expirada. Faça login novamente.");
+    }
+    throw err;
   }
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || "Erro ao conectar WhatsApp");
-  }
-
-  return res.json();
 }
 
 export interface SendMessagePayload {

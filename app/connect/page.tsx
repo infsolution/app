@@ -16,6 +16,15 @@ interface ConnectResult {
   phone_number_id: string;
 }
 
+interface LoginWithWhatsAppResponse {
+  authResponse?: {
+    code?: string;
+  } | null;
+  waba_id?: string | null;
+  phone_number_id?: string | null;
+  business_id?: string | null;
+}
+
 export default function ConnectPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -58,36 +67,53 @@ export default function ConnectPage() {
     return () => {
       cancelled = true;
     };
-  }, [user, authLoading, router, FB_APP_ID, FB_CONFIG_ID]);
+  }, [user, authLoading, router]);
 
   async function handleConnect() {
     setError(null);
     setStatus("connecting");
     try {
-      const response = await loginWithWhatsApp(FB_CONFIG_ID);
+      const response = (await loginWithWhatsApp(
+        FB_CONFIG_ID,
+      )) as LoginWithWhatsAppResponse;
+
       const code = response.authResponse?.code;
-      if (!code) throw new Error("Código não recebido");
+      const waba_id = response.waba_id ?? null;
+      const phone_number_id = response.phone_number_id ?? null;
+      const business_id = response.business_id ?? null;
+
+      if (!code) throw new Error("Código não recebido do Facebook Login");
+
+      // Trava aqui em vez de mandar null pro back e salvar vazio
+      if (!waba_id || !phone_number_id) {
+        throw new Error(
+          "Embedded Signup não retornou waba_id / phone_number_id. Verifique se o loginWithWhatsApp está repassando o evento WA_EMBEDDED_SIGNUP.",
+        );
+      }
 
       console.log("[Connect] login retornou:", {
         code: code.substring(0, 8),
-        waba_id: (response as any).waba_id,
-        phone_number_id: (response as any).phone_number_id,
-        business_id: (response as any).business_id,
+        waba_id,
+        phone_number_id,
+        business_id,
       });
 
       const data = await exchangeCode({
         code,
-        waba_id: (response as any).waba_id,
-        phone_number_id: (response as any).phone_number_id,
-        business_id: (response as any).business_id,
+        waba_id,
+        phone_number_id,
+        business_id,
       });
 
+      const finalWabaId = data.waba_id ?? waba_id;
+      const finalPhoneId = data.phone_number_id ?? phone_number_id;
+
       setResult({
-        waba_id: data.waba_id,
-        phone_number_id: data.phone_number_id,
+        waba_id: finalWabaId,
+        phone_number_id: finalPhoneId,
       });
-      localStorage.setItem("waba_id", data.waba_id);
-      localStorage.setItem("phone_number_id", data.phone_number_id);
+      localStorage.setItem("waba_id", finalWabaId);
+      localStorage.setItem("phone_number_id", finalPhoneId);
       setStatus("success");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro ao conectar";
@@ -135,6 +161,7 @@ export default function ConnectPage() {
         {status === "connecting" && "Conectando..."}
         {status === "success" && "Conectado"}
         {status === "idle" && "Conectar WhatsApp"}
+        {status === "error" && "Tentar novamente"}
       </button>
     </div>
   );
