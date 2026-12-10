@@ -21,7 +21,7 @@ function getToken(): string | undefined {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${BACKEND_URL}${path.startsWith("/") ? path : `/${path}`}`;
   const token = getToken();
-
+  console.log("Token by cookies" + token?.substring(0, 6));
   const response = await fetch(url, {
     ...init,
     credentials: "include",
