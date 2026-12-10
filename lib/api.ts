@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 // src/lib/api.ts
 
 const BACKEND_URL =
@@ -10,12 +9,11 @@ interface ApiError {
   [key: string]: unknown;
 }
 
-function getToken(): string | undefined {
-  if (typeof window === "undefined") return undefined;
+function getToken(): string | null {
+  if (typeof window === "undefined") return null;
   // Se o JWT está em httpOnly cookie, ele vai via credentials: "include".
   // Se você ainda está com ele em localStorage durante a migração, ele vai via header.
-  // return localStorage.getItem("access_token");
-  return cookies().get("access_token")?.value;
+  return localStorage.getItem("access_token");
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
