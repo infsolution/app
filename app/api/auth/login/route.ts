@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-const API_URL = process.env.API_URL ?? "http://localhost:3000";
+const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:3000";
 
 const cookieOptions = {
   httpOnly: true,
@@ -22,7 +22,7 @@ function clearTokenCookie() {
 async function forward(path: string, init: RequestInit) {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/v1${path}`, {
+    res = await fetch(`${BACKEND_URL}/v1${path}`, {
       headers: {
         "Content-Type": "application/json",
         ...(init.headers as Record<string, string>),
