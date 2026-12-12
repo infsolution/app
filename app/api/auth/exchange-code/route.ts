@@ -7,11 +7,11 @@ async function forward(path: string, init: RequestInit) {
   let res: Response;
   try {
     res = await fetch(`${BACKEND_URL}/v1${path}`, {
+      ...init,
       headers: {
         "Content-Type": "application/json",
         ...(init.headers as Record<string, string>),
       },
-      ...init,
     });
   } catch {
     return {
@@ -31,11 +31,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ message: "Não autenticado" }, { status: 401 });
   }
 
-  let body: { code: string; waba_id?: string | null; phone_number_id?: string | null; business_id?: string | null };
+  let body: {
+    code: string;
+    waba_id?: string | null;
+    phone_number_id?: string | null;
+    business_id?: string | null;
+  };
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ message: "Corpo da requisição inválido" }, { status: 400 });
+    return NextResponse.json(
+      { message: "Corpo da requisição inválido" },
+      { status: 400 },
+    );
   }
 
   const { res, data, status } = await forward("/auth/exchange-code", {
