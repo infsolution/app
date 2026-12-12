@@ -7,7 +7,7 @@ interface ApiError {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const url = `/api/proxy${path.startsWith("/") ? path : `/${path}`}`;
+  const url = `/api${path}`;
   const response = await fetch(url, {
     ...init,
     credentials: "include",
