@@ -7,6 +7,7 @@ type MessageType = "template" | "text";
 
 export default function TestSendPage() {
   const [phoneNumberId, setPhoneNumberId] = useState("");
+  const [wabaId, setWabaId] = useState("");
   const [to, setTo] = useState("");
   const [messageType, setMessageType] = useState<MessageType>("text");
   const [templateName, setTemplateName] = useState("");
@@ -20,7 +21,9 @@ export default function TestSendPage() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem("phone_number_id");
+      const storedWaba = localStorage.getItem("waba_id");
       if (stored) setPhoneNumberId(stored);
+      if (storedWaba) setWabaId(storedWaba);
     }
   }, []);
 
@@ -49,7 +52,7 @@ export default function TestSendPage() {
     }
 
     try {
-      const res = await sendMessage(phoneNumberId, payload as any);
+      const res = await sendMessage(wabaId, payload as any);
       setResponse(res);
       setToast(true);
       setTimeout(() => setToast(false), 3000);

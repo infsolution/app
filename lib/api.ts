@@ -92,11 +92,11 @@ export interface SendMessageResponse {
 }
 
 export function sendMessage(
-  phoneNumberId: string,
+  wabaId: string,
   payload: SendMessagePayload,
 ): Promise<SendMessageResponse> {
   return api.post<SendMessageResponse>(
-    `/whatsapp/${phoneNumberId}/messages`,
+    `/proxy/v1/waba/${wabaId}/messages`,
     payload,
   );
 }
@@ -111,7 +111,7 @@ export interface Template {
 }
 
 export function getTemplates(wabaId: string): Promise<Template[]> {
-  return api.get<Template[]>(`/waba/${wabaId}/templates`);
+  return api.get<Template[]>(`/proxy/v1/waba/${wabaId}/templates`);
 }
 
 export interface CreateTemplateData {
@@ -125,5 +125,5 @@ export function createTemplate(
   wabaId: string,
   data: CreateTemplateData,
 ): Promise<Template> {
-  return api.post<Template>(`/waba/${wabaId}/templates`, data);
+  return api.post<Template>(`/proxy/v1/waba/${wabaId}/templates`, data);
 }
