@@ -52,7 +52,7 @@ export default function TestSendPage() {
     }
 
     try {
-      const res = await sendMessage(wabaId, payload as any);
+      const res = await sendMessage(phoneNumberId, payload as any);
       setResponse(res);
       setToast(true);
       setTimeout(() => setToast(false), 3000);

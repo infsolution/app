@@ -92,7 +92,7 @@ export interface SendMessageResponse {
 }
 
 export function sendMessage(
-  wabaId: string,
+  phoneNumberId: string,
   payload: SendMessagePayload,
 ): Promise<SendMessageResponse> {
   // Traduz o formato do front para o formato que o backend espera (formato Meta)
@@ -115,7 +115,7 @@ export function sendMessage(
         };
 
   return api.post<SendMessageResponse>(
-    `/proxy/v1/waba/${wabaId}/messages`,
+    `/proxy/v1/waba/${phoneNumberId}/messages`,
     body,
   );
 }
