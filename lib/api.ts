@@ -95,9 +95,28 @@ export function sendMessage(
   wabaId: string,
   payload: SendMessagePayload,
 ): Promise<SendMessageResponse> {
+  // Traduz o formato do front para o formato que o backend espera (formato Meta)
+  const body =
+    payload.message_type === "template"
+      ? {
+          messaging_product: "whatsapp",
+          to: payload.to,
+          type: "template",
+          template: {
+            name: payload.template_name,
+            language: { code: payload.language ?? "pt_BR" },
+          },
+        }
+      : {
+          messaging_product: "whatsapp",
+          to: payload.to,
+          type: "text",
+          text: { body: payload.message_body ?? "" },
+        };
+
   return api.post<SendMessageResponse>(
     `/proxy/v1/waba/${wabaId}/messages`,
-    payload,
+    body,
   );
 }
 
