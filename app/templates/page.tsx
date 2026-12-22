@@ -136,7 +136,7 @@ export default function TemplatesPage() {
   if (!wabaId) {
     return (
       <AppShell>
-      <div className="max-w-2xl">
+      <div className="w-full">
         <h1 className="text-2xl font-bold mb-2">Templates</h1>
         <p className="text-gray-600 mb-6">
           Para gerenciar templates, você precisa estar conectado ao WhatsApp
@@ -156,7 +156,7 @@ export default function TemplatesPage() {
 
   return (
     <AppShell>
-    <div className="max-w-2xl">
+    <div className="w-full">
       <h1 className="text-2xl font-bold mb-2">Templates</h1>
 
       {showCreateForm ? (

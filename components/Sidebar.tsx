@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
+
 
 const items = [
   { href: "/connect", label: "Conectar" },
@@ -13,11 +16,35 @@ const items = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { logout } = useAuth();
   const [connected, setConnected] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     setConnected(!!localStorage.getItem("phone_number_id"));
   }, []);
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+    } catch {
+      // ignore
+    } finally {
+      localStorage.removeItem("waba_id");
+      localStorage.removeItem("phone_number_id");
+      localStorage.removeItem("selected_template");
+      try {
+        await logout();
+      } catch {
+        // ignore
+      }
+      router.push("/login");
+      router.refresh();
+      setLoggingOut(false);
+    }
+  }
 
   return (
     <aside className="hidden md:flex w-64 shrink-0 flex-col bg-[#04122e] text-white min-h-screen">
@@ -53,7 +80,7 @@ export default function Sidebar() {
           );
         })}
       </nav>
-      <div className="mt-auto p-4">
+      <div className="mt-auto p-4 space-y-2">
         <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
           <div className="text-sm mb-2">WhatsApp Business API</div>
           <div className="flex items-center gap-2 text-sm">
@@ -65,6 +92,13 @@ export default function Sidebar() {
             {connected ? "Número conectado" : "Não conectado"}
           </div>
         </div>
+        <button
+          onClick={handleLogout}
+          disabled={loggingOut}
+          className="w-full rounded-xl px-4 py-2.5 text-left text-sm text-blue-100/80 hover:bg-white/5 hover:text-white transition-colors disabled:opacity-50"
+        >
+          {loggingOut ? "Saindo..." : "Sair"}
+        </button>
       </div>
     </aside>
   );

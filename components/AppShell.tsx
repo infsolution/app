@@ -24,12 +24,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
               WhatsApp Business Platform
             </span>
             <span className="text-sm font-bold md:hidden">Max CRM</span>
-            <Link
-              href="/templates"
-              className="bg-[#155eef] hover:bg-[#0f4fd0] text-white text-sm font-medium px-4 py-2 rounded-xl"
-            >
-              + Novo Template
-            </Link>
           </div>
           <nav className="md:hidden flex gap-2 overflow-x-auto px-6 pb-2">
             {items.map((i) => (
