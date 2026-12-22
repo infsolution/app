@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --navy-950: #04122e;
+  --navy-900: #071c42;
+  --blue-600: #155eef;
+  --blue-500: #2e7cf6;
+  --blue-400: #5ea2ff;
+  --sky-100: #e3efff;
+  --bg: #f4f8ff;
+  --ink: #0b1b33;
+  --muted: #5b6b82;
+  --green: #16a34a;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}

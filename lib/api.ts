@@ -146,3 +146,43 @@ export function createTemplate(
 ): Promise<Template> {
   return api.post<Template>(`/proxy/v1/waba/${wabaId}/templates`, data);
 }
+
+export interface Conversation {
+  id: string;
+  waId: string;
+  contactName?: string | null;
+  updatedAt?: string;
+  lastMessageAt?: string;
+  messages?: { body?: string | null; text?: string | null; createdAt?: string }[];
+}
+
+export interface Message {
+  id: string;
+  direction: "INBOUND" | "OUTBOUND";
+  type: string;
+  body?: string | null;
+  text?: string | null;
+  status?: string | null;
+  createdAt: string;
+}
+
+function normalizeList<T>(res: unknown): T[] {
+  if (Array.isArray(res)) return res as T[];
+  const r = res as { data?: unknown };
+  if (Array.isArray(r?.data)) return r.data as T[];
+  if (Array.isArray((r?.data as { data?: unknown })?.data))
+    return (r.data as { data: T[] }).data;
+  return [];
+}
+
+export function getConversations(phoneNumberId: string): Promise<Conversation[]> {
+  return api
+    .get<unknown>(`/proxy/v1/conversations?phoneNumberId=${encodeURIComponent(phoneNumberId)}`)
+    .then((res) => normalizeList<Conversation>(res));
+}
+
+export function getMessages(conversationId: string): Promise<Message[]> {
+  return api
+    .get<unknown>(`/proxy/v1/conversations/${encodeURIComponent(conversationId)}/messages`)
+    .then((res) => normalizeList<Message>(res));
+}
