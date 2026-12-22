@@ -15,9 +15,8 @@ interface Template {
   components?: unknown[];
 }
 
-const wabaId = typeof window !== "undefined" ? localStorage.getItem("waba_id") : null;
-
 export default function TemplatesPage() {
+  const [wabaId, setWabaId] = useState<string | null>(null);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [newTemplate, setNewTemplate] = useState({
     name: "",
@@ -30,6 +29,10 @@ export default function TemplatesPage() {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const router = useRouter();
 
+  useEffect(() => {
+    setWabaId(localStorage.getItem("waba_id"));
+  }, []);
+
   // Load templates if wabaId exists
   useEffect(() => {
     if (wabaId) {
@@ -41,16 +44,31 @@ export default function TemplatesPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await getTemplates(wabaId!);
-      setTemplates(data);
+      const res: any = await getTemplates(wabaId!);
+
+      console.log("getTemplates response:", res);
+
+      const list: Template[] = Array.isArray(res)
+        ? res
+        : Array.isArray(res?.data)
+          ? res.data
+          : Array.isArray(res?.data?.data)
+            ? res.data.data
+            : [];
+
+      setTemplates(list);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Falha ao carregar templates");
+      setError(
+        err instanceof Error ? err.message : "Falha ao carregar templates",
+      );
+      setTemplates([]);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCreateTemplate = async () => {
+  const handleCreateTemplate = async (e: React.FormEvent) => {
+    e.preventDefault(); // <-- faltava isso também, o form estava recarregando a página
     setLoading(true);
     setError(null);
     try {
@@ -60,8 +78,23 @@ export default function TemplatesPage() {
         language: newTemplate.language,
         components: JSON.parse(newTemplate.components),
       };
-      const created = await createTemplate(wabaId!, data);
-      setTemplates((prev) => [...prev, created]);
+      const res: any = await createTemplate(wabaId!, data);
+      const created = res?.data ?? res;
+
+      // a Meta no create só retorna id/status/category, não retorna name/language
+      // então monta o objeto pra tabela não ficar vazia
+      setTemplates((prev) => [
+        ...prev,
+        {
+          id: created.id,
+          name: data.name,
+          category: created.category ?? data.category,
+          language: data.language,
+          status: created.status ?? "PENDING",
+          components: data.components,
+        },
+      ]);
+
       setNewTemplate({
         name: "",
         category: "MARKETING",
@@ -77,7 +110,10 @@ export default function TemplatesPage() {
   };
 
   const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setNewTemplate((prev) => ({ ...prev, category: e.target.value as TemplateType }));
+    setNewTemplate((prev) => ({
+      ...prev,
+      category: e.target.value as TemplateType,
+    }));
   };
 
   const handleCategoryBlur = (e: React.FocusEvent<HTMLSelectElement>) => {
@@ -100,10 +136,15 @@ export default function TemplatesPage() {
       <div className="max-w-2xl">
         <h1 className="text-2xl font-bold mb-2">Templates</h1>
         <p className="text-gray-600 mb-6">
-          Para gerenciar templates, você precisa estar conectado ao WhatsApp Business API.
+          Para gerenciar templates, você precisa estar conectado ao WhatsApp
+          Business API.
         </p>
         <p className="text-sm text-gray-500">
-          Acesse a página <a href="/connect" className="text-blue-600 hover:underline">/connect</a> para conectar sua conta.
+          Acesse a página{" "}
+          <a href="/connect" className="text-blue-600 hover:underline">
+            /connect
+          </a>{" "}
+          para conectar sua conta.
         </p>
       </div>
     );
@@ -112,7 +153,7 @@ export default function TemplatesPage() {
   return (
     <div className="max-w-2xl">
       <h1 className="text-2xl font-bold mb-2">Templates</h1>
-      
+
       {showCreateForm ? (
         <div className="bg-white p-6 rounded-md shadow mb-6">
           <h2 className="text-xl font-semibold mb-4">Criar Novo Template</h2>
@@ -125,7 +166,9 @@ export default function TemplatesPage() {
                 type="text"
                 required
                 value={newTemplate.name}
-                onChange={(e) => setNewTemplate({ ...newTemplate, name: e.target.value })}
+                onChange={(e) =>
+                  setNewTemplate({ ...newTemplate, name: e.target.value })
+                }
                 className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
             </div>
@@ -152,7 +195,9 @@ export default function TemplatesPage() {
                 type="text"
                 required
                 value={newTemplate.language}
-                onChange={(e) => setNewTemplate({ ...newTemplate, language: e.target.value })}
+                onChange={(e) =>
+                  setNewTemplate({ ...newTemplate, language: e.target.value })
+                }
                 className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
             </div>
@@ -193,11 +238,21 @@ export default function TemplatesPage() {
           <table className="min-w-full bg-white border border-gray-200 rounded-md shadow">
             <thead>
               <tr className="bg-gray-50">
-                <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Nome</th>
-                <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Categoria</th>
-                <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Idioma</th>
-                <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Status</th>
-                <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Actions</th>
+                <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">
+                  Nome
+                </th>
+                <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">
+                  Categoria
+                </th>
+                <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">
+                  Idioma
+                </th>
+                <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">
+                  Status
+                </th>
+                <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -207,13 +262,15 @@ export default function TemplatesPage() {
                   <td className="px-4 py-2 text-sm">{template.category}</td>
                   <td className="px-4 py-2 text-sm">{template.language}</td>
                   <td className="px-4 py-2 text-sm">
-                    <span className={`px-2 py-1 rounded ${
-                      template.status === "APPROVED"
-                        ? "bg-green-100 text-green-800"
-                        : template.status === "PENDING"
-                        ? "bg-yellow-100 text-yellow-800"
-                        : "bg-red-100 text-red-800"
-                    }`}>
+                    <span
+                      className={`px-2 py-1 rounded ${
+                        template.status === "APPROVED"
+                          ? "bg-green-100 text-green-800"
+                          : template.status === "PENDING"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : "bg-red-100 text-red-800"
+                      }`}
+                    >
                       {template.status}
                     </span>
                   </td>
@@ -221,7 +278,10 @@ export default function TemplatesPage() {
                     <button
                       onClick={() => {
                         if (typeof window !== "undefined") {
-                          localStorage.setItem("selected_template", template.id);
+                          localStorage.setItem(
+                            "selected_template",
+                            template.id,
+                          );
                         }
                       }}
                       className="text-blue-600 hover:text-blue-800 text-sm"
