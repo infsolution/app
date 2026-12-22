@@ -153,7 +153,7 @@ export interface Conversation {
   contactName?: string | null;
   updatedAt?: string;
   lastMessageAt?: string;
-  messages?: { body?: string | null; text?: string | null; createdAt?: string }[];
+  messages?: { body?: string | null; text?: string | null; type?: string; createdAt?: string }[];
 }
 
 export interface Message {
