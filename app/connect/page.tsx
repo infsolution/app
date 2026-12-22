@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { exchangeCode } from "@/lib/api";
 import { loadFacebookSDK, loginWithWhatsApp } from "@/lib/facebook";
+import AppShell from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+
 
 const FB_APP_ID = process.env.NEXT_PUBLIC_FB_APP_ID ?? "";
 const FB_CONFIG_ID = process.env.NEXT_PUBLIC_FB_CONFIG_ID ?? "";
@@ -123,6 +125,7 @@ export default function ConnectPage() {
   }
 
   return (
+    <AppShell>
     <div className="max-w-xl">
       <h1 className="text-2xl font-bold mb-2">Conectar WhatsApp</h1>
       <p className="text-gray-600 mb-6">
@@ -164,5 +167,6 @@ export default function ConnectPage() {
         {status === "error" && "Tentar novamente"}
       </button>
     </div>
+    </AppShell>
   );
 }

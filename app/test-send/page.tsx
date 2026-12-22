@@ -1,6 +1,8 @@
 "use client";
 
+import AppShell from "@/components/AppShell";
 import { useEffect, useState } from "react";
+
 import { sendMessage, SendMessageResponse } from "@/lib/api";
 
 type MessageType = "template" | "text";
@@ -64,6 +66,7 @@ export default function TestSendPage() {
   }
 
   return (
+    <AppShell>
     <div className="max-w-2xl">
       <h1 className="text-2xl font-bold mb-2">Test Send</h1>
       <p className="text-gray-600 mb-6">
@@ -185,5 +188,6 @@ export default function TestSendPage() {
         </div>
       )}
     </div>
+    </AppShell>
   );
 }

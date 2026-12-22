@@ -1,6 +1,8 @@
 "use client";
 
+import AppShell from "@/components/AppShell";
 import { useEffect, useState } from "react";
+
 import { getTemplates, createTemplate } from "@/lib/api";
 import { useRouter } from "next/navigation";
 
@@ -133,6 +135,7 @@ export default function TemplatesPage() {
 
   if (!wabaId) {
     return (
+      <AppShell>
       <div className="max-w-2xl">
         <h1 className="text-2xl font-bold mb-2">Templates</h1>
         <p className="text-gray-600 mb-6">
@@ -147,10 +150,12 @@ export default function TemplatesPage() {
           para conectar sua conta.
         </p>
       </div>
+      </AppShell>
     );
   }
 
   return (
+    <AppShell>
     <div className="max-w-2xl">
       <h1 className="text-2xl font-bold mb-2">Templates</h1>
 
@@ -302,5 +307,6 @@ export default function TemplatesPage() {
         </div>
       )}
     </div>
+    </AppShell>
   );
 }
