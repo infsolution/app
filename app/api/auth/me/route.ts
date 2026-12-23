@@ -26,8 +26,9 @@ async function forward(path: string, init: RequestInit) {
 
 export async function GET() {
   const token = cookies().get("access_token")?.value;
+
   if (!token) {
-    return NextResponse.json({ message: "Não autenticado" }, { status: 401 });
+    return NextResponse.json({ user: null }, { status: 200 });
   }
 
   const { res, data, status } = await forward("/auth/me", {
@@ -35,11 +36,11 @@ export async function GET() {
   });
 
   if (!res) {
-    return NextResponse.json(data as { message?: string }, { status });
+    return NextResponse.json({ user: null }, { status: 200 });
   }
 
   if (!res.ok) {
-    return NextResponse.json({ message: "Sessão inválida" }, { status: res.status });
+    return NextResponse.json({ user: null }, { status: 200 });
   }
 
   return NextResponse.json(data);

@@ -40,7 +40,7 @@ export default function Sidebar() {
       } catch {
         // ignore
       }
-      router.push("/login");
+      router.push("/");
       router.refresh();
       setLoggingOut(false);
     }

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { login as loginApi, register as registerApi, logout as logoutApi, me as meApi, type AuthUser } from "@/lib/auth";
 
 interface AuthContextType {
@@ -22,9 +23,16 @@ export function useAuth() {
   return ctx;
 }
 
+const PUBLIC_PATHS = ["/", "/login", "/register", "/privacy", "/terms", "/data-deletion"];
+
+function isPublicPath(pathname: string) {
+  return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(path + "/"));
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const pathname = usePathname();
 
   const refetch = async () => {
     try {
@@ -38,8 +46,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    if (isPublicPath(pathname)) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
     refetch();
-  }, []);
+  }, [pathname]);
 
   const handleLogin = async (input: { email: string; password: string; name?: string }) => {
     const u = await loginApi(input);
