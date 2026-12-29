@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "https://api.clsdev.shop";
@@ -30,31 +29,20 @@ export async function DELETE(req: Request, ctx: RouteParams) {
 async function handleProxy(req: Request, ctx: RouteParams) {
   const { path: pathParts } = await ctx.params;
   const path = pathParts.join("/");
-  const targetUrl = `${BACKEND_URL}/${path}`;
+  const { search } = new URL(req.url);
+  const targetUrl = `${BACKEND_URL}/${path}${search}`;
 
-  // Next 15: cookies() é Promise
-  const cookieStore = await cookies();
-  const token = cookieStore.get("access_token")?.value;
-
-  // Lê o body de forma simples. GET/HEAD não tem body.
   let body: ArrayBuffer | undefined;
   if (req.method !== "GET" && req.method !== "HEAD") {
     const buf = await req.arrayBuffer().catch(() => null);
     if (buf && buf.byteLength > 0) body = buf;
   }
 
-  const upstreamHeaders: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-
-  // Repassa só o que o backend precisa. NÃO repassa cookie, host,
-  // connection, content-length, transfer-encoding, accept-encoding.
+  const upstreamHeaders: Record<string, string> = {};
   const contentType = req.headers.get("content-type");
   if (contentType) upstreamHeaders["Content-Type"] = contentType;
-
-  if (token) {
-    upstreamHeaders["Authorization"] = `Bearer ${token}`;
-  }
+  const cookie = req.headers.get("cookie");
+  if (cookie) upstreamHeaders["Cookie"] = cookie;
 
   try {
     const upstreamRes = await fetch(targetUrl, {
@@ -74,15 +62,23 @@ async function handleProxy(req: Request, ctx: RouteParams) {
       ) {
         continue;
       }
+      if (key === "set-cookie") continue;
       responseHeaders[key] = value;
     }
 
-    const responseBody = await upstreamRes.arrayBuffer();
-
-    return new NextResponse(responseBody, {
+    const setCookies = (upstreamRes.headers as any).getSetCookie?.() ?? [];
+    const res = new NextResponse(await upstreamRes.arrayBuffer(), {
       status: upstreamRes.status,
       headers: responseHeaders,
     });
+    for (const c of setCookies) {
+      res.headers.append("set-cookie", c);
+    }
+    if (setCookies.length === 0) {
+      const sc = upstreamRes.headers.get("set-cookie");
+      if (sc) res.headers.append("set-cookie", sc);
+    }
+    return res;
   } catch (e) {
     console.error("[proxy] erro ao chamar backend:", targetUrl, e);
     return NextResponse.json(

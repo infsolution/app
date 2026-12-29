@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const token = req.cookies.get("access_token");
+  const token = req.cookies.get("refresh_token");
 
   if (!token) {
     const loginUrl = req.nextUrl.clone();

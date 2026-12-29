@@ -33,7 +33,7 @@ export default function WhatsappConnectPage() {
     try {
       // lib/api prefixa "/api"; "/proxy/..." cai no BFF genérico
       // (app/api/proxy/[...path]), que repassa cookie httpOnly -> backend /v1/...
-      await api.post(`/v1/waba/${encodeURIComponent(wabaId)}/register`, {
+      await api.post(`/proxy/v1/waba/${encodeURIComponent(wabaId)}/register`, {
         pin,
       });
       setSuccess(true);

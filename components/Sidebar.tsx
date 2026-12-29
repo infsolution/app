@@ -28,19 +28,14 @@ export default function Sidebar() {
   async function handleLogout() {
     setLoggingOut(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+      await logout();
     } catch {
       // ignore
     } finally {
       localStorage.removeItem("waba_id");
       localStorage.removeItem("phone_number_id");
       localStorage.removeItem("selected_template");
-      try {
-        await logout();
-      } catch {
-        // ignore
-      }
-      router.push("/");
+      router.push("/login");
       router.refresh();
       setLoggingOut(false);
     }

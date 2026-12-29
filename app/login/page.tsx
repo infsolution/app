@@ -1,21 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/components/AuthProvider";
 import Link from "next/link";
+import { login, me, type AuthUser } from "@/lib/auth";
 
 export default function LoginPage() {
-  const { login, loading, user } = useAuth();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (user) {
-      router.push("/connect");
-    }
-  }, [user, router]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,15 +21,31 @@ export default function LoginPage() {
 
     try {
       await login({ email, password, name: name || undefined });
-      router.push("/connect");
+
+      let meData: { user: AuthUser } | null;
+      try {
+        meData = await me();
+      } catch {
+        setError("Sessão não foi criada");
+        return;
+      }
+
+      if (!meData) {
+        setError("Sessão não foi criada");
+        return;
+      }
+
+      if ((meData.user as { whatsapp?: { connected?: boolean } })?.whatsapp?.connected === true) {
+        router.push("/inbox");
+      } else {
+        router.push("/connect");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao fazer login");
     } finally {
       setSubmitting(false);
     }
   }
-
-  if (user) return null;
 
   return (
     <div className="max-w-md mx-auto py-10 px-4 sm:px-6 lg:px-8">

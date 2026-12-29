@@ -18,12 +18,13 @@ export interface RegisterInput {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api/auth${path}`, {
+  const res = await fetch(`/api/proxy/v1/auth${path}`, {
+    ...init,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(init?.headers as Record<string, string>),
     },
-    ...init,
   });
 
   const text = await res.text();
@@ -40,12 +41,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export async function login(input: LoginInput): Promise<AuthUser> {
-  const data = await request<{ user?: AuthUser }>("/login", {
+  const res = await fetch("/api/auth/login", {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
+
+  const text = await res.text();
+  let data: unknown = text ? JSON.parse(text) : {};
+
+  if (!res.ok) {
+    const err = data as { message?: string; error?: string } | undefined;
+    throw new Error(err?.message || err?.error || `Request failed with status ${res.status}`);
+  }
+
   return (
-    data.user ?? {
+    (data as { user?: AuthUser })?.user ?? {
       id: "",
       email: input.email,
       name: input.name ?? null,
@@ -72,7 +83,9 @@ export async function logout(): Promise<void> {
 }
 
 export async function me(): Promise<{ user: AuthUser } | null> {
-  const res = await fetch("/api/auth/me");
+  const res = await fetch("/api/proxy/v1/auth/me", {
+    credentials: "include",
+  });
 
   if (res.status === 401) {
     return null;

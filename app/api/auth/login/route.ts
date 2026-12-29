@@ -1,45 +1,7 @@
-import { cookies } from "next/headers";
+// app/api/auth/login/route.ts
 import { NextResponse } from "next/server";
 
-const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:3000";
-
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  path: "/" as const,
-  maxAge: 60 * 60 * 24 * 7, // 7 dias
-};
-
-function setTokenCookie(token: string) {
-  cookies().set("access_token", token, cookieOptions);
-}
-
-function clearTokenCookie() {
-  cookies().set("access_token", "", { ...cookieOptions, maxAge: 0 });
-}
-
-async function forward(path: string, init: RequestInit) {
-  let res: Response;
-  try {
-    res = await fetch(`${BACKEND_URL}/v1${path}`, {
-      headers: {
-        "Content-Type": "application/json",
-        ...(init.headers as Record<string, string>),
-      },
-      ...init,
-    });
-  } catch {
-    return {
-      res: null,
-      data: { message: "Serviço de autenticação indisponível" },
-      status: 502,
-    };
-  }
-  const text = await res.text();
-  let data: unknown = text ? JSON.parse(text) : {};
-  return { res, data, status: res.status };
-}
+const BACKEND_URL = process.env.BACKEND_URL ?? "https://api.clsdev.shop";
 
 export async function POST(req: Request) {
   let body: { email: string; password: string; name?: string };
@@ -52,34 +14,48 @@ export async function POST(req: Request) {
     );
   }
 
-  const { res, data, status } = await forward("/auth/login", {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-
-  if (!res) {
-    return NextResponse.json(data as { message?: string }, { status });
-  }
-
-  if (!res.ok) {
-    const err = data as { message?: string; error?: string };
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await fetch(`${BACKEND_URL}/v1/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      redirect: "manual",
+    });
+  } catch {
     return NextResponse.json(
-      { message: err.message || err.error || "Erro ao fazer login" },
-      { status },
+      { message: "Serviço de autenticação indisponível" },
+      { status: 502 },
     );
   }
 
-  const token =
-    (data as { accessToken?: string; access_token?: string })?.accessToken ??
-    (data as { access_token?: string })?.access_token;
-  const user = (data as { user?: unknown })?.user;
-  if (!token) {
+  const text = await upstreamRes.text();
+  const data = text ? JSON.parse(text) : {};
+
+  if (!upstreamRes.ok) {
     return NextResponse.json(
-      { message: "Token não recebido do backend" },
+      { message: data.message || data.error || "Erro ao fazer login" },
+      { status: upstreamRes.status },
+    );
+  }
+
+  // Token NÃO vem no body: vem em Set-Cookie httpOnly do backend.
+  // Só repassar, sem ler, sem salvar em localStorage.
+  const setCookies =
+    (
+      upstreamRes.headers as Headers & { getSetCookie?: () => string[] }
+    ).getSetCookie?.() ?? [];
+
+  if (setCookies.length === 0) {
+    return NextResponse.json(
+      { message: "Backend não enviou cookie de sessão" },
       { status: 500 },
     );
   }
 
-  setTokenCookie(token);
-  return NextResponse.json({ user });
+  const res = NextResponse.json({ user: data.user });
+  for (const c of setCookies) {
+    res.headers.append("set-cookie", c);
+  }
+  return res;
 }

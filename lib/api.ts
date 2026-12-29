@@ -6,7 +6,23 @@ interface ApiError {
   [key: string]: unknown;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+let refreshPromise: Promise<boolean> | null = null;
+function doRefresh(): Promise<boolean> {
+  if (!refreshPromise) {
+    refreshPromise = fetch("/api/proxy/v1/auth/refresh", {
+      method: "POST",
+      credentials: "include",
+    })
+      .then((r) => r.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
   const url = `/api${path}`;
   const response = await fetch(url, {
     ...init,
@@ -19,6 +35,20 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   const text = await response.text();
   let data: unknown = text ? JSON.parse(text) : {};
+
+  if (response.status === 409) {
+    const err = (data as ApiError) ?? {};
+    if (err.code === "WHATSAPP_RECONNECT_REQUIRED") {
+      throw new Error(err.message || "Reconexão do WhatsApp necessária");
+    }
+  }
+
+  if (response.status === 401 && !retried && !path.includes("/auth/login") && !path.includes("/auth/refresh")) {
+    const ok = await doRefresh();
+    if (ok) return request<T>(path, init, true);
+    if (typeof window !== "undefined") window.location.href = "/login";
+    throw new Error("Sessão expirada");
+  }
 
   if (!response.ok) {
     const err = (data as ApiError) ?? {};
@@ -68,7 +98,7 @@ export async function exchangeCode(
   payload: ExchangeCodePayload,
 ): Promise<AuthExchangeResponse> {
   try {
-    return await api.post<AuthExchangeResponse>("/auth/exchange-code", payload);
+    return await api.post<AuthExchangeResponse>("/proxy/v1/auth/exchange-code", payload);
   } catch (err) {
     if (err instanceof Error && err.message.includes("401")) {
       throw new Error("Sessão expirada. Faça login novamente.");
